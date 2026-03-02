@@ -35,7 +35,7 @@ A software engineering project building an online multiplayer game platform.
    git clone <repository-url>
    cd <repository-folder>
    ```
-2. **Open in IntelliJ IDEA**
+2. **Open in IntelliJ IDEA/VSCode**
    - Select *File > Open* and navigate to the cloned folder.
 3. **Build the project**
    - Select *Build > Build Project*
@@ -44,7 +44,38 @@ A software engineering project building an online multiplayer game platform.
 
 ## Run Instructions
 
-[TBD]
+### Option A - Run in IntelliJ (recommended)
+
+1. Open the Maven tool window
+2. Expand:
+   Project
+   -> Plugins
+   -> javafx
+3. Double-click:
+   javafx:run
+
+A JavaFX window should open.
+
+
+### Option B - Run from the Terminal (Maven Wrapper)
+
+This project uses the Maven Wrapper.
+You do not need to install Maven.
+
+Windows (PowerShell):
+
+```
+.\mvnw.cmd javafx:run
+```
+
+macOS or Linux:
+
+```
+./mvnw javafx:run
+```
+
+First run note:
+The first run may take one to two minutes while dependencies download. This is normal.
 
 ---
 
