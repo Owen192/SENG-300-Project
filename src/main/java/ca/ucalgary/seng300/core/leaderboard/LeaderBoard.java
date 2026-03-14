@@ -1,4 +1,4 @@
-package ca.ucalgary.seng300.rules.leaderboard;
+package ca.ucalgary.seng300.core.leaderboard;
 
 /**
  * Manages leaderboard scoring, submission, and queries.
