@@ -8,17 +8,25 @@ package ca.ucalgary.seng300.games;
  * </p>
  * @author Jonathan Hooi
  * @email jonathan.hooi@ucalgary.ca
- * @version 0.2, 03/19/2026
+ * @version 0.3, 03/19/2026
  * @implNote Game State enums are sourced from the Game SM Diagram from Project Iteration 1
  */
 public enum GameState {
     //TurnSelect constants
-    DetermineActivePlayer("TurnSelect; determining active player"),
-    AwaitingMove("TurnSelect; awaiting move from active player"),
-    ValidatingMove("TurnSelect; validating move received from active player"),
-    ApplyMove("TurnSelect; applying move to game (state update)"),
-    CheckEndConditions("TurnSelect; checking game end conditions"),
-    GameTerminate("TurnSelect; Game termination");
+    DETERMINE_ACTIVE_PLAYER("TurnSelect; determining active player"),
+    AWAITING_MOVE("TurnSelect; awaiting move from active player"),
+    VALIDATING_MOVE("TurnSelect; validating move received from active player"),
+    APPLY_MOVE("TurnSelect; applying move to game (state update)"),
+    CHECK_END_CONDITIONS("TurnSelect; checking game end conditions"),
+    GAME_TERMINATE("TurnSelect; Game termination"),
+
+    //Player Game-Termination constants
+    WIN("Player won terminated game"),
+    DRAW("Players drew terminated game"),
+    LOSE("Player lost terminated game");
+
+    //Game-Result constants
+    //TODO
 
     //Field variable to store description text of constants
     private String description;
