@@ -8,9 +8,29 @@ package ca.ucalgary.seng300.games;
  * </p>
  * @author Jonathan Hooi
  * @email jonathan.hooi@ucalgary.ca
- * @version 0.1, 03/19/2026
+ * @version 0.2, 03/19/2026
  * @implNote Game State enums are sourced from the Game SM Diagram from Project Iteration 1
  */
 public enum GameState {
-    //TODO: add Game State enums
+    //TurnSelect constants
+    DetermineActivePlayer("TurnSelect; determining active player"),
+    AwaitingMove("TurnSelect; awaiting move from active player"),
+    ValidatingMove("TurnSelect; validating move received from active player"),
+    ApplyMove("TurnSelect; applying move to game (state update)"),
+    CheckEndConditions("TurnSelect; checking game end conditions"),
+    GameTerminate("TurnSelect; Game termination");
+
+    //Field variable to store description text of constants
+    private String description;
+
+    //Constant description Constructor
+    private GameState(String description) {
+        this.description = description;
+    }
+
+    //Getter method for constant description
+    public String getDescription() {
+        return description;
+    }
+
 }
