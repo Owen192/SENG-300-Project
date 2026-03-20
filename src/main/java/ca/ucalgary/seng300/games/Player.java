@@ -28,6 +28,10 @@ public class Player {
     private boolean isLoggedIn;
 
     //TODO: method stub
+    public Player() {
+        //TODO: figure out where each field will come from
+    }
+    //TODO: method stub
     void login() {
 
     }
