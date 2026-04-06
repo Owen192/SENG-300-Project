@@ -127,25 +127,17 @@ public class TTTopponentSelectController implements Initializable {
                 List<LeaderboardEntry> result = new ArrayList<>();
 
                 if (leaderboard == null){
-                    return new ArrayList<>();
+                    return result;
                 }
-
-                if(!onlineOnly){
-                    return leaderboard;
-                }
-
-                //Network.getInstance().queueRequest(Network.GET_ONLINE_PLAYERS, null).get();
-
-                List<LeaderboardEntry> filteredLeaderboard = new ArrayList<>();
 
                 for(LeaderboardEntry entry : leaderboard){
-                    if(playerOnline(entry.getUsername())){
-                        filteredLeaderboard.add(entry);
+                    if(playerOnline(entry.getUsername(), onlinePlayer)){
+                        result.add(entry);
                     }
 
                 }
 
-                return filteredLeaderboard;
+                return result;
             }
         };
 
