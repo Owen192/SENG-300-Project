@@ -121,8 +121,10 @@ public class TTTopponentSelectController implements Initializable {
 
         Task<List<LeaderboardEntry>> task = new Task<>() {
             @Override
-            protected List<LeaderboardEntry> call() throws Exception {
+            protected List<LeaderboardEntry> call() {
                 List<LeaderboardEntry> leaderboard = LeaderBoard.getLeaderboard(GameType.TICTACTOE);
+                List<Player> onlinePlayer = PlayerRegistry.getInstance().listAll();
+                List<LeaderboardEntry> result = new ArrayList<>();
 
                 if (leaderboard == null){
                     return new ArrayList<>();
@@ -132,7 +134,7 @@ public class TTTopponentSelectController implements Initializable {
                     return leaderboard;
                 }
 
-                Network.getInstance().queueRequest(Network.GET_ONLINE_PLAYERS, null).get();
+                //Network.getInstance().queueRequest(Network.GET_ONLINE_PLAYERS, null).get();
 
                 List<LeaderboardEntry> filteredLeaderboard = new ArrayList<>();
 
