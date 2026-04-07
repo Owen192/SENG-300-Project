@@ -50,8 +50,10 @@ public class C4opponentSelectController implements Initializable {
     private final ObservableList<LeaderboardEntry> observableData = FXCollections.observableArrayList();
 
     @FXML
-    protected void onOpponentSelectedButtonClick(ActionEvent event) {
+    protected void onOpponentSelectedButtonClick(ActionEvent event) throws Exception {
+
         LeaderboardEntry selectedEntry = opponentList.getSelectionModel().getSelectedItem();
+        int result = (Integer) Network.getInstance().queueRequest(Network.SEND_CHALLENGE, new String[]{selectedEntry.getUsername(), "C4"}).get();
 
         if (selectedEntry == null) {
             errorField.setText("No opponent selected. Please select an opponent to play.");
@@ -97,7 +99,6 @@ public class C4opponentSelectController implements Initializable {
                 try {
                     System.out.println("Accept button hit");
                     int result = (Integer) Network.getInstance().queueRequest(Network.RESPOND_QUEUE, new String[]{"1"}).get();
-                    System.out.println(result);
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
