@@ -1,6 +1,7 @@
 package ca.ucalgary.seng300.client.screens;
 
 import ca.ucalgary.seng300.core.identity.client.Network;
+import ca.ucalgary.seng300.core.registry.GameRegistry;
 import ca.ucalgary.seng300.core.registry.PlayerRegistry;
 import ca.ucalgary.seng300.rules.leaderboard.GameType;
 import ca.ucalgary.seng300.rules.leaderboard.LeaderBoard;
@@ -50,34 +51,19 @@ public class C4opponentSelectController implements Initializable {
 
     @FXML
     protected void onOpponentSelectedButtonClick(ActionEvent event) {
-        LeaderboardEntry selectedOpponent = opponentList.getSelectionModel().getSelectedItem();
+        LeaderboardEntry selectedEntry = opponentList.getSelectionModel().getSelectedItem();
 
-        if(selectedOpponent == null){
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("No opponent selected");
-            alert.setHeaderText(null);
-            alert.setContentText("Please select a opponent to play");
-            alert.showAndWait();
+        if (selectedEntry == null) {
+            errorField.setText("No opponent selected. Please select an opponent to play.");
             return;
         }
 
-        try {
-            //Load fxml file
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/C4gamePage.fxml"));
-            Parent gameRoot = loader.load();
+        Game connect4Game = GameRegistry.getInstance().findByName("Connect 4");
 
-            //Get current stage from the button click
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-
-            //Create new scene and set it on the stage
-            Scene gameScene = new Scene(gameRoot, 800, 600);
-            stage.setScene(gameScene);
-            stage.setTitle("Play Connect 4!"); //Change stage title to reflect current scene
-            stage.setResizable(false);
-            stage.show();
-
-        } catch (IOException e) {
-            System.err.println("Error: Could not load C4gamePage.fxml. Check file path!");
+        if (connect4Game != null) {
+            showOpponentSelectPopup(selectedEntry.getUsername(), connect4Game, event);
+        } else {
+            errorField.setText("Error in game registry");
         }
     }
 
@@ -130,7 +116,7 @@ public class C4opponentSelectController implements Initializable {
 
     @FXML
     protected void onBackButtonClick(ActionEvent event) {
-        switchScene(event, "/fxml/mainPage.fxm;", "Main Page");
+        switchScene(event, "/fxml/mainPage.fxml", "Main Page");
     }
 
     private void switchScene(ActionEvent event, String fxmlPath, String title) {
