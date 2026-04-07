@@ -5,6 +5,7 @@ import ca.ucalgary.seng300.core.registry.PlayerRegistry;
 import ca.ucalgary.seng300.rules.leaderboard.GameType;
 import ca.ucalgary.seng300.rules.leaderboard.LeaderBoard;
 import ca.ucalgary.seng300.rules.leaderboard.LeaderboardEntry;
+import ca.ucalgary.seng300.shared.models.Game;
 import ca.ucalgary.seng300.shared.models.Player;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -30,6 +31,7 @@ public class C4opponentSelectController implements Initializable {
     public Button opponentSelectedButton;
     public Button backButton;
     public Button byPassButton;
+    public Label errorField;
 
 
     @FXML
@@ -79,24 +81,71 @@ public class C4opponentSelectController implements Initializable {
         }
     }
 
-    @FXML
-    protected void onBackButtonClick(ActionEvent event) {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/mainPage.fxml"));
-            Parent MainRoot = loader.load();
+    private void showOpponentSelectPopup(String opponentName, Game game, ActionEvent event) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Opponent Selected!");
+        alert.setHeaderText("You have challenged: " + opponentName);
+        alert.setContentText("Do you want to accept this challenge for " + game.getTitle() + "?");
 
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        ButtonType acceptButton = new ButtonType("Accept");
+        ButtonType declineButton = new ButtonType("Decline", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(acceptButton, declineButton);
 
-            Scene MainScene = new Scene(MainRoot, 800, 600);
-            stage.setScene(MainScene);
-            stage.setTitle("Main Page"); //Change stage title to reflect current scene
-            stage.setResizable(false);
-            stage.show();
+        DialogPane dialogPane = alert.getDialogPane();
+        dialogPane.getStylesheets().add(getClass().getResource("/css/style.css").toExternalForm());
+        dialogPane.getStyleClass().add("pane");
 
-        } catch (IOException e) {
-            System.err.println("Error: Could not load mainPage.fxml. Check file path!");
+        Button accBtn = (Button) dialogPane.lookupButton(acceptButton);
+        Button decBtn = (Button) dialogPane.lookupButton(declineButton);
+
+        if(accBtn != null) {
+            accBtn.getStyleClass().add("basic-button");
+        }
+        if (decBtn != null) {
+            decBtn.getStyleClass().add("basic-button");
         }
 
+
+        alert.showAndWait().ifPresent(type -> {
+            if (type == acceptButton) {
+                try {
+                    System.out.println("Accept button hit");
+                    int result = (Integer) Network.getInstance().queueRequest(Network.RESPOND_QUEUE, new String[]{"1"}).get();
+                    System.out.println(result);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+                String fxmlFile = "/fxml/" + game.getFxmlPath() + "GamePage.fxml";
+                switchScene(event, fxmlFile, "Playing " + game.getTitle());
+            } else {
+                try {
+                    int result = (Integer) Network.getInstance().queueRequest(Network.RESPOND_QUEUE, new String[]{"0"}).get();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+                errorField.setText("Challenge declined.");
+            }
+        });
+    }
+
+    @FXML
+    protected void onBackButtonClick(ActionEvent event) {
+        switchScene(event, "/fxml/mainPage.fxm;", "Main Page");
+    }
+
+    private void switchScene(ActionEvent event, String fxmlPath, String title) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
+            Parent root = loader.load();
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            Scene scene = new Scene(root, 800, 600);
+            stage.setScene(scene);
+            stage.setTitle(title);
+            stage.setResizable(false);
+            stage.show();
+        } catch (IOException e) {
+            errorField.setText("Error loading page: " + fxmlPath);
+        }
     }
 
     @Override

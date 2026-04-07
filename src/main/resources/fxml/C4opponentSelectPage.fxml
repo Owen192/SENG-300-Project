@@ -34,6 +34,11 @@
                            <font>
                               <Font size="24.0" />
                            </font></Button>
+                        <Label fx:id="errorField" layoutX="-340.0" layoutY="50.0" prefHeight="31.0" prefWidth="439.0" textFill="#ff006e">
+                           <font>
+                              <Font name="Dubai Regular" size="14.0" />
+                           </font>
+                        </Label>
                      </children>
                   </AnchorPane>
                </children>
