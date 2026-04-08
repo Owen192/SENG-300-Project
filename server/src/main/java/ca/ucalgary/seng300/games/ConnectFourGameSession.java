@@ -46,7 +46,7 @@ public class ConnectFourGameSession extends Thread {
                 char activeToken = game.getCurrentPlayer();
 
                 // Create the Request instance from the session
-                Request turnReq = new Request(13, new String[]{"P" + (activeToken == 'X' ? "1" : "2") + "'s turn"});
+                Request turnReq = new Request(19, new String[]{"P" + (activeToken == 'X' ? "1" : "2") + "'s turn"});
 
                 // Add the request to the session queue
                 activeSession.addRequest(turnReq);
@@ -87,8 +87,8 @@ public class ConnectFourGameSession extends Thread {
     public void sendBoardState() {
         try {
             String boardState = game.getBoard().toString();
-            playerOne.addRequest(12, new String[]{boardState});
-            playerTwo.addRequest(12, new String[]{boardState});
+            playerOne.addRequest(18, new String[]{boardState});
+            playerTwo.addRequest(18, new String[]{boardState});
         } catch (Exception e) {
             System.err.println("Sync Error: " + e.getMessage());
         }
@@ -103,11 +103,11 @@ public class ConnectFourGameSession extends Thread {
                 winnerID = Integer.parseInt(winner.getUsername());
 
                 // Type 14 Notifications
-                winner.addRequest(14, new String[]{"You won!"});
-                loser.addRequest(14, new String[]{"You lost!"});
+                winner.addRequest(20, new String[]{"You won!"});
+                loser.addRequest(20, new String[]{"You lost!"});
             } else {
-                playerOne.addRequest(14, new String[]{"Draw!"});
-                playerTwo.addRequest(14, new String[]{"Draw!"});
+                playerOne.addRequest(20, new String[]{"Draw!"});
+                playerTwo.addRequest(20, new String[]{"Draw!"});
             }
 
             // Adding the match data to the Database
