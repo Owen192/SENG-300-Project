@@ -4,6 +4,8 @@ import ca.ucalgary.seng300.client.screens.C4opponentSelectController;
 import ca.ucalgary.seng300.core.registry.ChatRegistry;
 import ca.ucalgary.seng300.core.registry.GameRegistry;
 import ca.ucalgary.seng300.core.registry.PlayerRegistry;
+import ca.ucalgary.seng300.games.GameState;
+import ca.ucalgary.seng300.games.tictactoe.TicTacToeGame;
 import ca.ucalgary.seng300.rules.leaderboard.GameType;
 import ca.ucalgary.seng300.rules.leaderboard.LeaderboardEntry;
 import ca.ucalgary.seng300.rules.leaderboard.MatchRecord;
@@ -47,6 +49,7 @@ public class Network extends Thread {
     private String clientID = null;
     private static Network instance;
     private ChallengeListener challengeListener;
+    private TicTacToeGame tttGame = null;
 
     public static final byte PING = 0;
     public static final byte CREATE_ACCOUNT = 1;
@@ -69,11 +72,14 @@ public class Network extends Thread {
     public static final byte RESPOND_QUEUE = 35;
     public static final byte SEND_CHALLENGE = 16;
     public static final byte RECEIVE_CHALLENGE = 17;
+    public static final byte SEND_BOARD = 18;
+    public static final byte PROMPT_MOVE = 19;
+    public static final byte NOTIFY_GAME_STATE = 20;
 
     // to be added/modified later
     public static final byte SEND_MOVE_TTT = 125;
-    public static final byte send_chat = 126;
-    public static final byte receive_chat = 127;
+    public static final byte send_chat = 21;
+    public static final byte receive_chat = 22;
 
     /*
         HOW TO USE THE NETWORK CLASS
@@ -245,11 +251,35 @@ public class Network extends Thread {
                     else if (descriptionByte == RECEIVE_CHALLENGE) {
                         receiveChallenge();
                     }
+                    else if (descriptionByte == SEND_BOARD) {
+                        if (tttGame == null)
+                        {
+                            clearTTTGame();
+                            tttGame = new TicTacToeGame();
+                        }
+                        receiveBoard();
+                    }
 //                    // TODO REMOVE THIS AFTER SERVER SIDE TURNS IMPLEMENTED
-//                    else if (descriptionByte == 19) {
-//                        System.out.println("Server is waiting for a move... Auto-skipping to unblock server!");
-//                        sendRequestParameter("dummy_local_move");
-//                    }
+                    else if (descriptionByte == PROMPT_MOVE) {
+                        //update flag
+                        if (tttGame == null)
+                        {
+                            clearTTTGame();
+                            tttGame = new TicTacToeGame();
+                        }
+                        receivedMoveRequest();
+                        //System.out.println("Server is waiting for a move... Auto-skipping to unblock server!");
+                        //sendRequestParameter("dummy_local_move");
+                    }
+                    else if (descriptionByte == NOTIFY_GAME_STATE) {
+                        if (tttGame == null)
+                        {
+                            clearTTTGame();
+                            tttGame = new TicTacToeGame();
+                        }
+                        receiveGameState();
+                    }
+
                 }
 
                 catch (SocketTimeoutException e) {
@@ -266,6 +296,27 @@ public class Network extends Thread {
         catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private void receivedMoveRequest() {
+        tttGame.switchTurn();
+
+        // handle move making
+
+        // change to not your turn
+        tttGame.switchTurn();
+    }
+
+    private void receiveGameState() throws Exception {
+        String state = readResponseString();
+        System.out.println(state);
+        GameState gameState = GameState.valueOf(state);
+        tttGame.setGameState(gameState);
+    }
+
+    private void receiveBoard() throws Exception {
+        String updatedBoard = readResponseString();
+        tttGame.getBoard().fromString(updatedBoard);
     }
 
     /** To be called whenever a request is made
@@ -357,7 +408,7 @@ public class Network extends Thread {
                 break;
 
             case send_chat:
-                sendMessage(parameters[0], parameters[1], parameters[2]);
+                sendMessage(parameters[0]);
                 req.future.complete(null);
                 break;
 
@@ -383,6 +434,19 @@ public class Network extends Thread {
 
         }
 
+    }
+
+
+    public void setTTT(TicTacToeGame game) {
+        this.tttGame = game;
+    }
+
+    public TicTacToeGame getTTTGame() {
+        return this.tttGame;
+    }
+
+    public void clearTTTGame() {
+        tttGame = null;
     }
 
     // LOGIN
@@ -598,6 +662,7 @@ public class Network extends Thread {
             if (response) {
                 // tell server match accepted
                 socket.getOutputStream().write(1);
+                System.out.println("Wrote 1 to respond");
 
                 // read server response
                 int desc = socket.getInputStream().read();
@@ -605,6 +670,13 @@ public class Network extends Thread {
 
                 // other player accepts, return 14
                 if (desc == MATCH_ACCEPTED) {
+                    System.out.println("MATCH ACCEPTED");
+                    clearTTTGame();
+                    tttGame = new TicTacToeGame();
+                    if (tttGame == null)
+                    {
+                        System.out.println("tttGame is null");
+                    }
                     return MATCH_ACCEPTED;
                 }
                 // other player declined match 15
@@ -613,6 +685,7 @@ public class Network extends Thread {
                 }
             } else {
                 socket.getOutputStream().write(0);
+                System.out.println("Wrote 0 to respond");
                 // receive 13 if player declines and is removed from queue
                 int exitQueue = socket.getInputStream().read();
 
@@ -622,6 +695,7 @@ public class Network extends Thread {
             }
             return -1;
         } catch (Exception e) {
+            System.out.println("hi im cj");
             return -1;
         }
     }
@@ -693,7 +767,7 @@ public class Network extends Thread {
 
     public void sendMoveTTT(String boardState) throws Exception {
         // send description byte
-        socket.getOutputStream().write(SEND_MOVE_TTT);
+        // socket.getOutputStream().write(SEND_MOVE_TTT);
 
         // send board
         sendRequestParameter(boardState);
@@ -828,23 +902,24 @@ public class Network extends Thread {
 
     /** Method for sending chats
      *
-     * @param id
      * @param content
-     * @param sender
      * @throws Exception
      */
-    public void sendMessage(String id, String content, String sender) throws Exception {
+    public void sendMessage(String content) throws Exception {
 
         // send description byte
         socket.getOutputStream().write(send_chat);
+        System.out.println("message sent");
+        Message m = new Message(content, ActivePlayer.getInstance().getUsername());
 
         // send request parameters as byte[]
-        sendRequestParameter(id);
+        sendRequestParameter(m.getId());
+        System.out.println("message sent");
         sendRequestParameter(content);
-        sendRequestParameter(sender);
+        System.out.println("msg: " + content);
 
         // update local directory
-        ChatRegistry.getInstance().addMessage(new Message(id, content, sender));
+        ChatRegistry.getInstance().addMessage(m);
     }
 
     /**
@@ -855,11 +930,15 @@ public class Network extends Thread {
 
         // interpret each response sent in sequence by server
         String id = readResponseString();
+        System.out.println("received id: " + id);
         String content = readResponseString();
+        System.out.println("received content: " + content);
         String sender = readResponseString();
+        System.out.println("received sender: " + sender);
 
         // update the local chat
         ChatRegistry.getInstance().addMessage(new Message(id, content, sender));
+        System.out.println("Registry updated");
     }
 
 

@@ -41,10 +41,8 @@ public class UserRecord {
     public int getTotalMatches(){
         return totalMatches;
     }
-
-
     public boolean isEmpty(){
         if (username == null || username.isEmpty()) return true;
-        return totalMatches == 0;
+        return false;
     }
 }

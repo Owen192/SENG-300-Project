@@ -1,7 +1,7 @@
 package ca.ucalgary.seng300;
 
 import ca.ucalgary.seng300.games.ConnectFourGameSession;
-import ca.ucalgary.seng300.games.TicTacToeGameSession;
+import ca.ucalgary.seng300.games.TTTServerSession;
 
 import javax.crypto.SecretKey;
 import java.net.Socket;
@@ -129,6 +129,8 @@ public class Session extends Thread
                     {
                         //handle the request
                         req = requestQueue.take();
+
+                        System.out.println("Request " + req.getType() + " taken from queue.");
                         processRequest(req.getType(), AESKey, req);
                     }
                 }
@@ -165,7 +167,7 @@ public class Session extends Thread
             }
             Thread.currentThread().interrupt();
 
-            System.out.println(e);
+            System.out.println("Exception in run: " + e);
         }
     }
 
@@ -199,7 +201,7 @@ public class Session extends Thread
     private void processRequest(int requestType, SecretKey AESKey, Request req) throws Exception
     {
         int messageLength;
-        byte[] messageBytes;
+        byte[] messageBytes = new byte[4];
         String message;
         String[] chatMessage;
         int result;
@@ -207,7 +209,7 @@ public class Session extends Thread
         StringBuilder sbuild;
 
         //make sure the connection doesn't time out while waiting for response
-        client.setSoTimeout(10000);
+        client.setSoTimeout(60000);
 
         //these requests don't need the user to be logged in
         switch (requestType) {
@@ -300,7 +302,6 @@ public class Session extends Thread
         //these requests require the user to be logged in
         if (loggedIn)
         {
-            System.out.println("reached.");
             switch (requestType)
             {
                 case 3:     //if it was a logout request
@@ -340,7 +341,6 @@ public class Session extends Thread
                     messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
                     messageBytes = client.getInputStream().readNBytes(messageLength);
                     message = Network.decrypt(messageBytes, AESKey);
-                    System.out.println("message: " + message);
 
                     //collect the leaderboard entries from the database for that game
                     rs = Database.getAllLeaderboardEntries(message);
@@ -348,7 +348,6 @@ public class Session extends Thread
                     //go through the results
                     if (rs.next())
                     {
-                        System.out.println("sbuild made");
 
                         //go through each entry...
                         do
@@ -360,33 +359,26 @@ public class Session extends Thread
                             client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                             client.getOutputStream().write(messageBytes);
 
-                            System.out.println("Username sent: " + rs.getString(1));
-
                             //then turn the wins/losses into a single string
                             sbuild.append(rs.getString(message + "Wins"));
                             sbuild.append("^");
                             sbuild.append(rs.getString(message + "MatchesPlayed"));
 
-                            System.out.println("matchs sent: " + sbuild.toString());
-
                             //send the formatted leaderboard entry to the client
                             messageBytes = Network.encrypt(sbuild.toString(), AESKey);
                             client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                             client.getOutputStream().write(messageBytes);
-                            System.out.println("leaderboard entry sent");  //for debug
                         } while (rs.next());
 
                         //notify the client of success
                         messageBytes = Network.encrypt("1", AESKey);
                         client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                         client.getOutputStream().write(messageBytes);
-                        System.out.println("1 sent");
                     } else //if something went wrong and no leaderboard data was found, notify client
                     {
                         messageBytes = Network.encrypt("0", AESKey);
                         client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                         client.getOutputStream().write(messageBytes);
-                        System.out.println("0 sent");
                     }
                     break;
                 case 6:    //if it was a request for match record's from a specific user
@@ -399,41 +391,37 @@ public class Session extends Thread
                     rs = Database.getMatchRecord(message);
 
                     //if the inputted username was valid, go through the results
-                    if (rs != null && rs.next())
+                    if (rs.next())
                     {
-                        sbuild = new StringBuilder();
-
                         //go through each match record...
                         do
                         {
+                            sbuild = new StringBuilder();
                             //turn each match record into a single string
-                            for (int i = 2; i <= 6; i++)
+                            for (int i = 1; i <= 5; i++)
                             {
                                 sbuild.append(rs.getString(i));
                                 sbuild.append("^");
                             }
 
                             //remove the trailing ^ symbol
-                            sbuild.deleteCharAt(sbuild.length());
+                            sbuild.deleteCharAt(sbuild.length() - 1);
 
                             //send the formatted match records to the client
                             messageBytes = Network.encrypt(sbuild.toString(), AESKey);
                             client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                             client.getOutputStream().write(messageBytes);
-                            System.out.println("match record sent");  //for debug
 
                             //notify the client of success
                             messageBytes = Network.encrypt("1", AESKey);
                             client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                             client.getOutputStream().write(messageBytes);
-                            System.out.println("1 sent");
                         } while (rs.next());
                     } else //if something went wrong and no match records were found, notify client
                     {
                         messageBytes = Network.encrypt("0", AESKey);
                         client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                         client.getOutputStream().write(messageBytes);
-                        System.out.println("0 sent");
                     }
                     break;
                 case 7:     //if it was a request to join the Tic-tac-toe matchmaking queue...
@@ -558,9 +546,9 @@ public class Session extends Thread
                         oppSession.setOpp(this);
 
                         if (gameType.equals("ttt")) {
-                            // new TicTacToeGameSession(this, oppSession).start();
+                            new TTTServerSession(this, oppSession).start();
                         } else {
-                            // new ConnectFourGameSession(this, oppSession).start();
+                            new ConnectFourGameSession(this, oppSession).start();
                         }
 
                         client.getOutputStream().write(14);
@@ -605,12 +593,63 @@ public class Session extends Thread
                     //String move = req.getResult();
                     //notify client it's their time
                     client.getOutputStream().write(19);
+                    System.out.println("Asking for move from " + username);
 
-                    //collect their move
-                    messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
+                    int possibleReq = 0;
+
+                    //keep checking for chat messages until a move is sent
+                    do
+                    {
+                        //collect the first byte of the next received message
+                        possibleReq = client.getInputStream().read();
+                        System.out.println("possible req is: " + possibleReq);
+
+                        //if it turned out to be a chat message, send it to opp
+                        if (possibleReq == 21)
+                        {
+                            chatMessage = new String[2];
+
+                            //collect the id
+                            messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
+                            System.out.println("chat ID length: " + messageLength);
+                            messageBytes = client.getInputStream().readNBytes(messageLength);
+                            chatMessage[0] = Network.decrypt(messageBytes, AESKey);
+
+                            System.out.println("id sent to server: " + chatMessage[0]);
+
+                            //collect the contents
+                            messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
+                            messageBytes = client.getInputStream().readNBytes(messageLength);
+                            chatMessage[1] = Network.decrypt(messageBytes, AESKey);
+
+                            System.out.println("contents sent to server: " + chatMessage[1]);
+
+                            //collect the sender
+//                    messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
+//                    messageBytes = client.getInputStream().readNBytes(messageLength);
+//                    chatMessage[2] = Network.decrypt(messageBytes, AESKey);
+                            //chatMessage[2] = username;
+
+                            //send the message to the recipient
+                            opp.addRequest(22, chatMessage);
+                            System.out.println("Chat request added.");
+                        }
+                    } while (possibleReq == 21);
+
+                    //otherwise collect the rest of the message length
+                    byte[] rBytes = client.getInputStream().readNBytes(3);
+                    byte[] fullBytes = {(byte) possibleReq, 0, 0, 0};
+
+                    System.arraycopy(rBytes, 0, fullBytes, 1, 3);
+
+                    //then use that to collect their move
+                    messageLength = ByteBuffer.wrap(fullBytes).getInt();
                     messageBytes = client.getInputStream().readNBytes(messageLength);
                     message = Network.decrypt(messageBytes, AESKey);
 
+                    System.out.println("Move is: " + message);
+
+                    //give the client's move back to the game
                     req.setFuture(message);
                     break;
                 case 20:    //if sending game state to client...
@@ -629,13 +668,18 @@ public class Session extends Thread
 
                     //collect the id
                     messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
+                    System.out.println("chat ID length: " + messageLength);
                     messageBytes = client.getInputStream().readNBytes(messageLength);
                     chatMessage[0] = Network.decrypt(messageBytes, AESKey);
+
+                    System.out.println("id sent to server: " + chatMessage[0]);
 
                     //collect the contents
                     messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
                     messageBytes = client.getInputStream().readNBytes(messageLength);
                     chatMessage[1] = Network.decrypt(messageBytes, AESKey);
+
+                    System.out.println("contents sent to server: " + chatMessage[1]);
 
                     //collect the sender
 //                    messageLength = ByteBuffer.wrap(client.getInputStream().readNBytes(4)).getInt();
@@ -645,26 +689,34 @@ public class Session extends Thread
 
                     //send the message to the recipient
                     opp.addRequest(22, chatMessage);
+                    System.out.println("Chat request added.");
                     break;
                 case 22:    //if receiving a chat message...
                     //get the message
                     chatMessage = req.getParameters();
+
+                    client.getOutputStream().write(22);
 
                     //send the id
                     messageBytes = Network.encrypt(chatMessage[0], AESKey);
                     client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                     client.getOutputStream().write(messageBytes);
 
+                    System.out.println("id sent from server: " + chatMessage[0]);
+
                     //send the contents
                     messageBytes = Network.encrypt(chatMessage[1], AESKey);
                     client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                     client.getOutputStream().write(messageBytes);
+
+                    System.out.println("content sent from server: " + chatMessage[1]);
 
                     //send the sender
                     messageBytes = Network.encrypt(opp.username, AESKey);
                     client.getOutputStream().write(ByteBuffer.allocate(4).putInt(messageBytes.length).array());
                     client.getOutputStream().write(messageBytes);
 
+                    System.out.println("sender sent from server: " + opp.username);
                     break;
             }
         }
